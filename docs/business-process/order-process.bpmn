@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions" targetNamespace="https://practika.local/bpmn">
+<bpmn:process id="OrderProcess" name="Обработка заказа бытовой электроники" isExecutable="false">
+<bpmn:startEvent id="Start" name="Начало"/>
+<bpmn:userTask id="Choose" name="Выбрать товары"/>
+<bpmn:userTask id="Checkout" name="Заполнить контакты"/>
+<bpmn:serviceTask id="Check" name="Проверить цены и наличие"/>
+<bpmn:exclusiveGateway id="Available" name="Доступно?"/>
+<bpmn:serviceTask id="Reserve" name="Создать заказ и резерв"/>
+<bpmn:userTask id="Process" name="Обработать заказ"/>
+<bpmn:exclusiveGateway id="Cancel" name="Отменить?"/>
+<bpmn:serviceTask id="Ship" name="Отгрузить и списать"/>
+<bpmn:userTask id="Complete" name="Завершить заказ"/>
+<bpmn:endEvent id="End" name="Конец"/>
+<bpmn:serviceTask id="Error" name="Сообщить ошибку"/>
+<bpmn:serviceTask id="Release" name="Освободить резерв"/>
+<bpmn:sequenceFlow id="Flow_0" sourceRef="Start" targetRef="Choose"/>
+<bpmn:sequenceFlow id="Flow_1" sourceRef="Choose" targetRef="Checkout"/>
+<bpmn:sequenceFlow id="Flow_2" sourceRef="Checkout" targetRef="Check"/>
+<bpmn:sequenceFlow id="Flow_3" sourceRef="Check" targetRef="Available"/>
+<bpmn:sequenceFlow id="Flow_4" sourceRef="Available" targetRef="Reserve" name="Да"/>
+<bpmn:sequenceFlow id="Flow_5" sourceRef="Available" targetRef="Error" name="Нет"/>
+<bpmn:sequenceFlow id="Flow_6" sourceRef="Error" targetRef="Choose"/>
+<bpmn:sequenceFlow id="Flow_7" sourceRef="Reserve" targetRef="Process"/>
+<bpmn:sequenceFlow id="Flow_8" sourceRef="Process" targetRef="Cancel"/>
+<bpmn:sequenceFlow id="Flow_9" sourceRef="Cancel" targetRef="Ship" name="Нет"/>
+<bpmn:sequenceFlow id="Flow_10" sourceRef="Cancel" targetRef="Release" name="Да"/>
+<bpmn:sequenceFlow id="Flow_11" sourceRef="Ship" targetRef="Complete"/>
+<bpmn:sequenceFlow id="Flow_12" sourceRef="Complete" targetRef="End"/>
+<bpmn:sequenceFlow id="Flow_13" sourceRef="Release" targetRef="End"/>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram"><bpmndi:BPMNPlane id="Plane" bpmnElement="OrderProcess">
+<bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start"><dc:Bounds x="80" y="140" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Choose" bpmnElement="Choose"><dc:Bounds x="160" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Checkout" bpmnElement="Checkout"><dc:Bounds x="310" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Check" bpmnElement="Check"><dc:Bounds x="460" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Available" bpmnElement="Available"><dc:Bounds x="620" y="140" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Reserve" bpmnElement="Reserve"><dc:Bounds x="720" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Process" bpmnElement="Process"><dc:Bounds x="870" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Cancel" bpmnElement="Cancel"><dc:Bounds x="1030" y="140" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Ship" bpmnElement="Ship"><dc:Bounds x="1130" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Complete" bpmnElement="Complete"><dc:Bounds x="1280" y="140" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_End" bpmnElement="End"><dc:Bounds x="1440" y="140" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Error" bpmnElement="Error"><dc:Bounds x="620" y="360" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Shape_Release" bpmnElement="Release"><dc:Bounds x="1030" y="360" width="120" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="Edge_0" bpmnElement="Flow_0"><di:waypoint x="116" y="170"/><di:waypoint x="160" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_1" bpmnElement="Flow_1"><di:waypoint x="280" y="170"/><di:waypoint x="310" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_2" bpmnElement="Flow_2"><di:waypoint x="430" y="170"/><di:waypoint x="460" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_3" bpmnElement="Flow_3"><di:waypoint x="580" y="170"/><di:waypoint x="620" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_4" bpmnElement="Flow_4"><di:waypoint x="670" y="170"/><di:waypoint x="720" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_5" bpmnElement="Flow_5"><di:waypoint x="670" y="170"/><di:waypoint x="620" y="390"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_6" bpmnElement="Flow_6"><di:waypoint x="740" y="390"/><di:waypoint x="160" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_7" bpmnElement="Flow_7"><di:waypoint x="840" y="170"/><di:waypoint x="870" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_8" bpmnElement="Flow_8"><di:waypoint x="990" y="170"/><di:waypoint x="1030" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_9" bpmnElement="Flow_9"><di:waypoint x="1080" y="170"/><di:waypoint x="1130" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_10" bpmnElement="Flow_10"><di:waypoint x="1080" y="170"/><di:waypoint x="1030" y="390"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_11" bpmnElement="Flow_11"><di:waypoint x="1250" y="170"/><di:waypoint x="1280" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_12" bpmnElement="Flow_12"><di:waypoint x="1400" y="170"/><di:waypoint x="1440" y="170"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Edge_13" bpmnElement="Flow_13"><di:waypoint x="1150" y="390"/><di:waypoint x="1440" y="170"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

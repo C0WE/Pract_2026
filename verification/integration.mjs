@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+const base=process.env.BASE_URL||'http://localhost:8080';
+const auth='Basic '+Buffer.from(`${process.env.ADMIN_USER||'manager'}:${process.env.ADMIN_PASSWORD||'practice-manager-2026'}`).toString('base64');
+let checks=0;
+async function api(path,{method='GET',body,token,admin=false,status=200}={}) {
+ const response=await fetch(base+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{'X-Cart-Token':token}:{}),...(admin?{Authorization:auth}:{})},body:body?JSON.stringify(body):undefined});
+ const data=await response.json();assert.equal(response.status,status,JSON.stringify(data));checks++;return data;
+}
+const cart=async()=> (await api('/api/orders/carts',{method:'POST'})).token;
+const put=(token,id,quantity)=>api(`/api/orders/cart/items/${id}`,{method:'PUT',token,body:{quantity}});
+const customer=()=>({name:'Тестовый покупатель',email:'test@example.test',phone:'+7 900 000-00-00',address:'Тестовый адрес',requestKey:crypto.randomUUID()});
+const setStatus=(id,status,expected=200)=>api(`/api/orders/admin/orders/${id}/status`,{method:'PATCH',admin:true,body:{status},status:expected});
+const fixture=await readFile(new URL('./fixtures/algorithms.json',import.meta.url),'utf8');
+for(const service of ['catalog-service','order-service'])assert.equal(await readFile(new URL(`../services/${service}/src/test/resources/algorithms.json`,import.meta.url),'utf8'),fixture);
+for(const path of ['/','/catalog.html','/product.html','/cart.html','/checkout.html','/order.html','/login.html','/admin/products.html','/admin/stock.html','/admin/orders.html']) {assert.equal((await fetch(base+path)).status,200);checks++;}
+await api('/api/orders/admin/orders',{status:401});await api('/api/catalog/admin/products',{status:401});
+const initial=await api('/api/catalog/products');assert.ok(initial.length>=8);
+assert.ok((await api('/api/catalog/products?q=echo')).every(p=>p.name.toLowerCase().includes('echo')));
+const sorted=await api('/api/catalog/products?sort=price_asc');assert.deepEqual(sorted.map(p=>p.price),sorted.map(p=>p.price).sort((a,b)=>a-b));
+const payload={sku:'TEST-'+Date.now(),name:'Тест резервирования',categoryId:1,brandId:1,price:123.45,description:'Создан интеграционным тестом',icon:'device',active:true,characteristics:[{name:'Проверка',value:'Интеграционная'}]};
+const product=await api('/api/catalog/admin/products',{method:'POST',admin:true,body:payload});
+const id=product.id;
+await api(`/api/orders/admin/stock/${id}`,{method:'PUT',admin:true,body:{quantity:1}});
+const a=await cart(),b=await cart();await put(a,id,1);await put(b,id,1);
+await api(`/api/orders/cart/items/${id}`,{method:'PUT',token:a,body:{quantity:-1},status:400});
+const inputA=customer(),inputB=customer();
+const race=await Promise.all([[a,inputA],[b,inputB]].map(async([token,input])=>{
+ const r=await fetch(base+'/api/orders/checkout',{method:'POST',headers:{'Content-Type':'application/json','X-Cart-Token':token},body:JSON.stringify(input)});return {status:r.status,data:await r.json(),token,input};
+}));
+assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);checks+=2;
+const winner=race.find(r=>r.status===200),loser=race.find(r=>r.status===409);
+const order=winner.data;assert.equal(Number(order.total),123.45);
+assert.equal((await api('/api/orders/checkout',{method:'POST',token:winner.token,body:winner.input})).id,order.id);
+await api(`/api/orders/mine/${order.id}`,{token:loser.token,status:404});
+await api(`/api/orders/admin/stock/${id}`,{method:'PUT',admin:true,body:{quantity:0},status:409});
+await api(`/api/catalog/admin/products/${id}`,{method:'PUT',admin:true,body:{...payload,price:150}});
+assert.equal(Number((await api(`/api/orders/mine/${order.id}`,{token:winner.token})).total),123.45);
+await setStatus(order.id,'COMPLETED',409);await setStatus(order.id,'CANCELLED');await setStatus(order.id,'CANCELLED');
+assert.equal((await api(`/api/orders/availability/${id}`)).available,1);
+const retries=await Promise.all([1,2].map(()=>api('/api/orders/checkout',{method:'POST',token:loser.token,body:loser.input})));
+assert.equal(retries[0].id,retries[1].id);assert.equal(Number(retries[0].total),150);
+const second=retries[0];await setStatus(second.id,'PROCESSING');await setStatus(second.id,'SHIPPED');await setStatus(second.id,'SHIPPED');await setStatus(second.id,'COMPLETED');await setStatus(second.id,'CANCELLED',409);
+const stock=(await api('/api/orders/admin/stock',{admin:true})).find(s=>s.product_id===id);assert.equal(stock.quantity,0);assert.equal(stock.reserved,0);
+await api('/api/orders/checkout',{method:'POST',token:loser.token,body:customer(),status:409});
+await api(`/api/catalog/admin/products/${id}`,{method:'PUT',admin:true,body:{...payload,active:false}});
+await api(`/api/catalog/products/${id}`,{status:404});
+await api(`/api/catalog/admin/products/${id}/characteristics`,{admin:true});
+const third=await cart();
+await api(`/api/orders/cart/items/${id}`,{method:'PUT',token:third,body:{quantity:1},status:409});
+const report={passed:true,checks,at:new Date().toISOString(),scenario:'catalog, CRUD, authorization, owner isolation, last-item race, concurrent idempotency, snapshot prices, rollback, reservations, status transitions'};
+await mkdir(new URL('./comparison-results/',import.meta.url),{recursive:true});
+await writeFile(new URL('./comparison-results/integration.json',import.meta.url),JSON.stringify(report,null,2));
+console.log(JSON.stringify(report,null,2));

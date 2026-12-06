@@ -1,0 +1,10 @@
+CREATE TABLE carts(token UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE cart_items(cart_token UUID NOT NULL REFERENCES carts, product_id BIGINT NOT NULL, quantity INT NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart_token,product_id));
+CREATE TABLE customers(id BIGSERIAL PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(200) NOT NULL, phone VARCHAR(40) NOT NULL);
+CREATE TABLE stock(product_id BIGINT PRIMARY KEY, quantity INT NOT NULL DEFAULT 0 CHECK(quantity>=0), reserved INT NOT NULL DEFAULT 0 CHECK(reserved>=0 AND reserved<=quantity));
+CREATE TABLE orders(id UUID PRIMARY KEY, cart_token UUID NOT NULL REFERENCES carts, customer_id BIGINT NOT NULL REFERENCES customers, request_key UUID NOT NULL, status VARCHAR(20) NOT NULL CHECK(status IN ('NEW','PROCESSING','SHIPPED','COMPLETED','CANCELLED')), total NUMERIC(12,2) NOT NULL, address VARCHAR(500) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(cart_token,request_key));
+CREATE TABLE order_items(id BIGSERIAL PRIMARY KEY, order_id UUID NOT NULL REFERENCES orders, product_id BIGINT NOT NULL, name VARCHAR(200) NOT NULL, price NUMERIC(12,2) NOT NULL CHECK(price>0), quantity INT NOT NULL CHECK(quantity>0));
+CREATE TABLE stock_reservations(order_id UUID NOT NULL REFERENCES orders, product_id BIGINT NOT NULL REFERENCES stock, quantity INT NOT NULL CHECK(quantity>0), active BOOLEAN NOT NULL DEFAULT TRUE, PRIMARY KEY(order_id,product_id));
+CREATE TABLE order_status_history(id BIGSERIAL PRIMARY KEY,order_id UUID NOT NULL REFERENCES orders,status VARCHAR(20) NOT NULL,changed_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX orders_cart_idx ON orders(cart_token);
+INSERT INTO stock(product_id,quantity) VALUES (1,12),(2,25),(3,8),(4,10),(5,40),(6,18),(7,30),(8,9);

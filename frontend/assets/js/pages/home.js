@@ -1,0 +1,9 @@
+import {main,page} from '../app.js';
+import {catalog} from '../api/catalog-api.js';
+import {productCard} from '../components/product-card.js';
+import {escape} from '../utils/formatting.js';
+page(async()=>{
+ const [products,categories]=await Promise.all([catalog.products({}),catalog.categories()]);
+ const icons=['tv','headphones','vacuum','coffee','lamp'];
+ main.innerHTML=`<section class="hero"><div class="hero-copy"><div class="eyebrow">Меньше хлопот. Больше жизни.</div><h1>Техника для<br>вашего ритма.</h1><p>От первого кофе до любимого фильма. Собрали то, что делает каждый день немного лучше.</p><a class="button" href="/catalog.html">Открыть каталог <span>↗</span></a></div><div class="hero-art"><img src="/assets/images/coffee.svg" alt="Кофемашина Forma Brew"><span class="hero-note">FORMA BREW / КОФЕ КАК РИТУАЛ</span></div></section><div class="benefits"><div class="benefit"><span class="benefit-symbol">◇</span><div><b>Продуманный выбор</b><p>Техника для повседневных задач</p></div></div><div class="benefit"><span class="benefit-symbol">↗</span><div><b>Всё под рукой</b><p>Каталог, корзина и заказы онлайн</p></div></div><div class="benefit"><span class="benefit-symbol">✓</span><div><b>Понятные характеристики</b><p>Самое важное в каждой карточке</p></div></div></div><section class="section"><div class="section-heading"><h2>Найдите своё</h2><a href="/catalog.html">Все категории ↗</a></div><div class="category-grid">${categories.map((c,i)=>`<a class="category-tile" href="/catalog.html?category=${c.id}"><img src="/assets/images/${icons[i]||'device'}.svg" alt="">${escape(c.name)}</a>`).join('')}</div></section><section class="section"><div class="section-heading"><h2>Хорошо впишутся в ваш дом</h2><a href="/catalog.html">Весь каталог ↗</a></div><div class="product-grid">${products.slice(0,4).map(productCard).join('')}</div></section>`;
+});
